@@ -78,28 +78,23 @@ let file_sizes cl =
                 end
     in loop cl [] 0
 
-let blank_space_size fs i0 =
-    let rec loop i =
-        if i >= Array.length fs then i-i0
-        else if fs.(i) = blank then loop (i+1)
-        else i-i0
-    in loop i0
-
-let file_fit files size =
-    let rec loop files =
-        match files with
-        | [] -> None
-        | (i, is) :: files ->
-                if is <= size then
-                    Some (i, is)
-                else
-                    loop files
-    in loop files
+let first_fit fs (file_id, file_size) =
+    let rec loop i blank_size =
+        if blank_size = file_size then
+            Some (i-blank_size)
+        else if i >= Array.length fs then 
+            None
+        else if fs.(i) = file_id then 
+            None
+        else if not(fs.(i) = blank) then
+            loop (i+1) 0
+        else
+            loop (i+1) (blank_size+1)
+    in loop 0 0
+        
 
 let move_files fs i0 (file_id, file_size) =
     (* erase the old file *)
-    fs |> Array.to_list |> print_filesystem;
-    Stdio.printf "Moving %i to %i\n" file_id i0;
     fs |> 
         Array.map ~f:begin 
             fun id -> 
@@ -117,39 +112,31 @@ let pt2_compress cl =
     let files = file_sizes cl in
     let fs = to_filesystem cl |> Array.of_list in
 
-    let rec loop (files:(int*int) list) fs i =
-        if i >= Array.length fs then 
-            fs
-        else if not(fs.(i) = blank) then begin
-            loop files fs (i+1)
+    let rec loop (files:(int*int) list) fs =
+        match files with
+        | [] -> fs
+        | (file_id, file_size) :: files -> begin
+            match first_fit fs (file_id, file_size) with
+            | None -> loop files fs
+            | Some i -> 
+                let fs = move_files fs i (file_id, file_size) in
+                loop files fs
         end
-        else begin
-            let blank_size = blank_space_size fs i in
-            let file = file_fit files blank_size in
-            match file with
-            | None -> loop files fs (i+1)
-            | Some (file_index, file_size) -> begin
-                let fs = move_files fs i (file_index,file_size) in
-                let files = List.Assoc.remove files ~equal:(=) file_index in
-                loop files fs (i+1)
-            end
-        end
+
     in
-    loop files fs 0 |> Array.to_list
+    loop files fs |> Array.to_list
 
 
 let pt2_solution cl =
-    cl |> pt2_compress |> fun fs -> print_filesystem fs; checksum fs
+    cl |> pt2_compress |> checksum 
 
 let solve () =
-    let filename = "input/day09_test.txt" in
-    (* let filename = "input/day09.txt" in *)
+    (* let filename = "input/day09_test.txt" in *)
+    let filename = "input/day09.txt" in
     let lines = Advent.read_lines filename in
     (* let lines = ["54321"] in *)
     let cl = List.map lines ~f:String.to_list
         |> Stdlib.List.flatten in
-    Stdio.printf "Initial: ";
-    cl |> to_filesystem |> print_filesystem;
 
     let sol = pt1_solution cl in
     Stdio.printf "The new checksum is %d\n" sol;
