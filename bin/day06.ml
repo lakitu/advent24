@@ -19,6 +19,12 @@ let build_grid (lines: string array) : char array array =
 let get_width_height grid =
     (Array.length grid.(0), Array.length grid)
 
+let print_grid (grid: char array array) =
+    Array.iter grid ~f:(fun row ->
+        let () = Array.iter row ~f:(fun c -> Stdio.printf "%c" c) in
+        Stdio.printf "\n"
+    ); Stdio.print_endline ""
+
 
 type direction = UP | RIGHT | DOWN | LEFT
 let dir_eq dir0 dir1 =
@@ -28,6 +34,18 @@ let dir_eq dir0 dir1 =
     | LEFT, LEFT -> true
     | DOWN, DOWN -> true
     | _, _ -> false
+let dir_to_str dir =
+    match dir with
+    | UP -> "UP"
+    | RIGHT -> "RIGHT"
+    | DOWN -> "DOWN"
+    | LEFT -> "LEFT"
+let dir_to_int dir =
+    match dir with
+    | UP -> 0
+    | RIGHT -> 1
+    | DOWN -> 2
+    | LEFT -> 3
 let dir_to_dxdy dir =
     match dir with
     | UP -> (0, -1)
@@ -40,7 +58,7 @@ let rotate dir =
     | RIGHT -> DOWN
     | DOWN -> LEFT
     | LEFT -> UP
-let in_bounds x y grid =
+let in_bounds grid x y =
     let width, height = get_width_height grid in
     x >= 0 && x < width && y >= 0 && y < height
 let draw_point grid (x,y) symbol =
@@ -48,60 +66,75 @@ let draw_point grid (x,y) symbol =
     let () = Array.set row (x) symbol in
     ()
 
-let pt1_solution (grid: char array array) x y =
-    let rec loop x y dir count =
-        (* let () = Stdio.printf "(%d,%d) %s\n" x y (match dir with UP->"UP"|RIGHT->"RIGHT"|DOWN->"DOWN"|LEFT->"LEFT") in *)
+let pt1_solution (grid: char array array) (gx,gy) =
+    let visited = Hash_set.create (module Int) in
+    let coord_to_key x y = (Array.length grid) * y + x in
+
+    let rec loop x y dir =
         let dx, dy = dir_to_dxdy dir in
         let x', y' = x+dx, y+dy in
-        if not(in_bounds x' y' grid) then
-            let () = Stdio.printf "Count: %d\n" count in
-            let () = Stdio.print_endline "DONE AGAIN" in
-            count
-        else if Char.equal grid.(y').(x') '#' then (* about to hit a block *)
-            loop x y (rotate dir) count
-        else if Char.equal grid.(y').(x') '.' then
-            let () = draw_point grid (x',y') 'X' in
-            loop (x') (y') dir (count+1)
+        Hash_set.add visited (coord_to_key x y);
+
+        if not(in_bounds grid x' y') then
+            Hash_set.length visited
+        else if Char.equal grid.(y').(x') '#' then
+            loop x y (rotate dir) 
         else
-            let () = draw_point grid (x',y') '+' in
-            loop (x') (y') dir count
-    in let () = draw_point grid (x,y) 'X' 
-    in loop x y UP 1
+            loop x' y' dir 
+    in loop gx gy UP
 
 
 let check_for_loop (grid: char array array) ~obstruction:(ox,oy) ~position:(x0,y0) ~direction:dir0 =
     let grid = Array.copy_matrix grid in
-    let () = draw_point grid (ox,oy) '#' in
+    let () = Array.set grid.(oy) ox '#' in
+
+    let coord_to_key x y dir = 4 * ((Array.length grid) * y + x) + (dir_to_int dir) in
+    let visited = Hashtbl.create (module Int) in
     
     let rec loop (x,y) dir =
         let dx, dy = dir_to_dxdy dir in
-        if x=x0 && y=y0 && (dir_eq dir dir0) then
-            (* let () = Stdio.printf "Obstruction: (%d, %d)\n" ox oy in *)
-            true
-        else if not(in_bounds (x+dx) (y+dy) grid) then
+        let x', y' = x+dx, y+dy in
+
+        if not(in_bounds grid x' y') then
             false
-        else if Char.equal grid.(y+dy).(x+dx) '#' then
+        else if Char.equal grid.(y').(x') '#' then
             loop (x,y) (rotate dir)
-        else
-            loop (x+dx,y+dy) dir
-    in let () = draw_point grid (ox,oy) '#'
-    in loop (x0,y0) (rotate dir0)
+        else begin
+            let key = coord_to_key x' y' dir in
+            let count = Hashtbl.find visited key |> Option.value ~default:0 in
+            if count >= 4 then
+                true
+            else begin
+                Hashtbl.set visited ~key:key ~data:(count+1);
+                loop (x',y') dir
+            end
+        end
+    in loop (x0,y0) dir0
 
 
-let pt2_solution (grid: char array array) (x,y) =
-    let rec loop x y dir count =
+let pt2_solution (grid: char array array) (x0,y0) =
+    let valid_obstructions = Hash_set.create (module Int) in
+    let coord_to_key x y = (Array.length grid) * y + x in
+
+    let rec loop x y dir =
         let dx, dy = dir_to_dxdy dir in
-        if not (in_bounds (x+dx) (y+dy) grid) then
-            count
-        else if Char.equal grid.(y+dy).(x+dx) '#' then (* about to hit a block *)
-            loop x y (rotate dir) count
-        else (* in bounds *)
-            let possible_obstruction =
-                check_for_loop grid ~obstruction:(x+dx,y+dy) ~position:(x,y) ~direction:dir in
-            let () = draw_point grid (x+dx,y+dy) 'X' in
-            loop (x+dx) (y+dy) dir (count + (Bool.to_int possible_obstruction))
-    in let () = draw_point grid (x,y) 'X' 
-    in loop x y UP 0
+        let x', y' = x+dx, y+dy in
+        if not (in_bounds grid x' y') then begin
+            Hash_set.remove valid_obstructions (coord_to_key x0 y0);
+            Hash_set.length valid_obstructions 
+        end
+        else if Char.equal grid.(y').(x') '#' then
+            loop x y (rotate dir)
+        else if Hash_set.mem valid_obstructions (coord_to_key x' y') then
+            loop x' y' dir
+        else begin
+            let valid_obstruction = check_for_loop grid
+                ~obstruction:(x',y') ~position:(x,y) ~direction:dir in
+            if valid_obstruction then
+                Hash_set.add valid_obstructions (coord_to_key x' y');
+            loop x' y' dir
+        end
+    in loop x0 y0 UP
 
 
 let solve () =
@@ -109,11 +142,13 @@ let solve () =
     let filename = "input/day06.txt" in
     let lines = Advent.read_lines filename |> Array.of_list in
     let grid = build_grid lines in
-    let x,y = get_guard grid in
+    let gx,gy = get_guard grid in
+    draw_point grid (gx,gy) '.';
+    (* print_grid grid; *)
 
-    let () = Stdio.printf "Guard moves %d steps\n" (pt1_solution (Array.copy_matrix grid) x y) in
+    let sol = pt1_solution (Array.copy_matrix grid) (gx,gy) in
+    Stdio.printf "Guard moves %d steps\n" sol;
 
-    let sol = pt2_solution (Array.copy_matrix grid) (x,y) in
-    let () = Stdio.printf "There are %d possible obstruction locations" sol in
-    ()
+    let sol = pt2_solution (Array.copy_matrix grid) (gx,gy) in
+    Stdio.printf "There are %d possible obstruction locations\n" sol;
 

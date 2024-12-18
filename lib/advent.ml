@@ -1,20 +1,35 @@
+open Base
+
 let read_lines filename =
-  let ic = open_in filename in  (* Open the file for reading *)
+  let ic = Stdlib.open_in filename in
   let rec read_lines_rec () =
     try
-      let line = input_line ic in  (* Read a line *)
-      line :: read_lines_rec ()    (* Add the line to the list *)
-    with End_of_file ->           (* End of file reached *)
-      close_in ic;                (* Close the file *)
-      []                           (* Return empty list *)
-  in
-  read_lines_rec ();             (* Call the recursive function *)
+      let line = Stdlib.input_line ic in
+      line :: read_lines_rec ()
+    with End_of_file ->
+      Stdlib.close_in ic;
+      []
+  in read_lines_rec ()
+
+let build_grid (lines: string array) : char array array =
+    let str_to_char_arr str = str |> String.to_list |> Array.of_list in 
+    Array.map lines ~f:str_to_char_arr
 ;;
 
-let print_int_array arr =
-    let () = Printf.printf "[" in
-    let () = List.iter (Printf.printf "%d;") arr in
-    Printf.printf "]\n"
+let print_int_list arr =
+    Stdio.printf "[";
+    List.iter arr ~f:(Stdio.printf "%d;");
+    Stdio.printf "]\n"
+
+let print_grid (grid: 'a array array) ~(pf:'a -> unit) =
+    Array.iter grid ~f:(fun row ->
+        let () = Array.iter row ~f:pf in
+        Stdio.printf "\n"
+    ); Stdio.print_endline ""
+
+let print_char_list cl =
+    List.iter cl ~f:(Stdio.printf "%c");
+    Stdio.print_endline ""
 ;;
 
 let int_of_ascii code = 
@@ -22,9 +37,17 @@ let int_of_ascii code =
     | true -> Some(code - 48)
     | false -> None
 
-let int_of_bool b =
-    if b = true then 1
-    else 0
+let int_of_ascii_exn code =
+    match int_of_ascii code with
+    | Some n -> n
+    | None -> raise (Invalid_argument "Char code not representative of an int")
+
+let int_of_char c =
+    c |> Char.to_int |> int_of_ascii
+let int_of_char_exn c =
+    c |> Char.to_int |> int_of_ascii_exn
+
+let int_of_bool = Bool.to_int
 
 let add_int_bool i b =
     i + (int_of_bool b)
@@ -33,23 +56,33 @@ let add_int_bool i b =
 let parse_number (lst:char list) : (int * char list) option =
     let rec loop acc lst =
         match lst with
-        | [] -> Option.map (fun acc -> (acc,[])) acc 
+        | [] -> Option.map ~f:(fun acc -> (acc,[])) acc 
         | ch :: lst ->
-            match ch |> int_of_char |> int_of_ascii with
-            | None -> Option.map (fun acc -> acc, ch::lst) acc
+            match ch |> Char.to_int |> int_of_ascii with
+            | None -> Option.map ~f:(fun acc -> acc, ch::lst) acc
             | Some num -> 
                     let acc = Option.value ~default:0 acc in
                     loop (Some(10*acc+num)) lst
     in loop None lst
 
 let parse_literal (literal:string) (lst: char list) : (unit * char list) option =
-    let literal_list = literal |> String.to_seq |> List.of_seq in
+    let literal_list = String.to_list literal in
     let rec loop ll cl =
         match ll, cl with
         | [], _ -> Some ((), cl)
         | c :: cs, x :: xs ->
-                if c = x then loop cs xs
+                if Char.equal c x then loop cs xs
                 else None
         | _ -> None
     in loop literal_list lst
+;;
+
+(* unwraps list of type 'a option list. if any is type None, returns [] *)
+let unwrap (lst: 'a option list) : 'a list =
+    let rec loop lst acc =
+        match lst with
+        | [] -> List.rev acc
+        | Some(v) :: lst -> loop lst (v :: acc)
+        | None :: _ -> []
+    in loop lst [] 
 ;;

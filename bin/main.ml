@@ -5,6 +5,9 @@ let run_day day =
     | "03" -> Day03.solve()
     | "05" -> Day05.solve()
     | "06" -> Day06.solve()
+    | "07" -> Day07.solve()
+    | "08" -> Day08.solve()
+    | "09" -> Day09.solve()
     | _ -> Printf.printf "Error: Day %s not implemented\n" day
 ;;
 
