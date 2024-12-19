@@ -11,21 +11,50 @@ let read_lines filename =
       []
   in read_lines_rec ()
 
-let build_grid (lines: string array) : char array array =
+let build_grid (lines: string list) : char array array =
+    let lines = List.to_array lines in
     let str_to_char_arr str = str |> String.to_list |> Array.of_list in 
     Array.map lines ~f:str_to_char_arr
+
+(** f should accept input of type (row, col) **)
+let grid_foldi (grid: 'a array array) ~(init:'b) ~f =
+    let h = Array.length grid in
+    let rec row_loop row acc =
+        if row >= h then acc
+        else
+            let w = Array.length grid.(row) in
+            let rec col_loop col acc =
+                if col >= w then acc
+                else
+                    let c = grid.(row).(col) in
+                    col_loop (col+1) (f (row, col) c acc)
+            in
+            let acc = col_loop 0 acc in
+            row_loop (row+1) acc
+    in
+    row_loop 0 init
+
+let grid_map (grid: 'a array array) ~(f:'a -> 'b) =
+    Array.map grid ~f:begin fun row ->
+        Array.map row ~f:f
+    end
 ;;
 
-let print_int_list arr =
+let print_list lst ~pfun =
     Stdio.printf "[";
-    List.iter arr ~f:(Stdio.printf "%d;");
+    List.iter lst ~f:begin fun v ->
+        pfun v; Stdio.printf ";"
+    end;
     Stdio.printf "]\n"
+
+let print_int_list lst =
+    print_list lst ~pfun:(Stdio.printf "%d")
 
 let print_grid (grid: 'a array array) ~(pf:'a -> unit) =
     Array.iter grid ~f:(fun row ->
         let () = Array.iter row ~f:pf in
         Stdio.printf "\n"
-    ); Stdio.print_endline ""
+    )
 
 let print_char_list cl =
     List.iter cl ~f:(Stdio.printf "%c");

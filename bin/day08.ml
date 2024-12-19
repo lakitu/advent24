@@ -103,7 +103,7 @@ let solve () =
     (* let filename = "input/day08_test.txt" in *)
     let filename = "input/day08.txt" in
     let lines = Advent.read_lines filename in
-    let grid = Advent.build_grid (Array.of_list lines) in
+    let grid = Advent.build_grid lines in
 
     let sol = pt1_solution grid in
     Stdio.printf "There are %d antinodes\n" sol;
