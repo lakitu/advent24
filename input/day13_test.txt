@@ -1,0 +1,39 @@
+Button A: X+94, Y+34
+Button B: X+22, Y+67
+Prize: X=8400, Y=5400
+
+Button A: X+26, Y+66
+Button B: X+67, Y+21
+Prize: X=12748, Y=12176
+
+Button A: X+17, Y+86
+Button B: X+84, Y+37
+Prize: X=7870, Y=6450
+
+Button A: X+69, Y+23
+Button B: X+27, Y+71
+Prize: X=18641, Y=10279
+
+Button A: X+1, Y+1
+Button B: X+1, Y+2
+Prize: X=0, Y=0
+
+Button A: X+1, Y+1
+Button B: X+102, Y+102
+Prize: X=101, Y=101
+
+Button A: X+1, Y+1
+Button B: X+102, Y+102
+Prize: X=100, Y=100
+
+Button A: X+102, Y+102
+Button B: X+1, Y+1
+Prize: X=101, Y=101
+
+Button A: X+102, Y+102
+Button B: X+1, Y+1
+Prize: X=100, Y=100
+
+Button A: X+2, Y+2
+Button B: X+1, Y+1
+Prize: X=2, Y=2

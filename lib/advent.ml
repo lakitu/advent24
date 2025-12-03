@@ -16,6 +16,30 @@ let build_grid (lines: string list) : char array array =
     let str_to_char_arr str = str |> String.to_list |> Array.of_list in 
     Array.map lines ~f:str_to_char_arr
 
+exception ArrayOutOfBounds
+let grid_size grid =
+    if Array.length grid = 0 then
+        raise ArrayOutOfBounds
+    else
+        Array.length grid, Array.length grid.(0)
+
+let in_bounds grid (row, col) =
+    let h, w = grid_size grid in
+    row >= 0 && row < h && col >= 0 && col < w
+
+let grid_set grid (row, col) c =
+    Array.set grid.(row) col c
+
+let grid_iter (grid: 'a array array) ~(f:'a -> unit) =
+    Array.iter grid ~f:(Array.iter ~f:f)
+
+let grid_iteri (grid: 'a array array) ~(f:(int * int) -> 'a -> unit) =
+    Array.iteri grid ~f:begin fun r row ->
+        Array.iteri row ~f:begin fun c a ->
+            f (r, c) a
+        end
+    end
+
 (** f should accept input of type (row, col) **)
 let grid_foldi (grid: 'a array array) ~(init:'b) ~f =
     let h = Array.length grid in
@@ -38,6 +62,35 @@ let grid_map (grid: 'a array array) ~(f:'a -> 'b) =
     Array.map grid ~f:begin fun row ->
         Array.map row ~f:f
     end
+;;
+
+type direction =
+    | UP | DOWN | LEFT | RIGHT
+let cardinal_directions =
+    [UP; RIGHT; DOWN; LEFT]
+
+let rotate dir =
+    match dir with
+    | UP -> RIGHT
+    | RIGHT -> DOWN
+    | DOWN -> LEFT
+    | LEFT -> UP
+let rotate_cc dir =
+    match dir with
+    | UP -> LEFT
+    | LEFT -> DOWN
+    | DOWN -> RIGHT
+    | RIGHT -> UP
+
+let dir_to_coord dir =
+    match dir with
+    | UP -> (0, -1)
+    | DOWN -> (0, 1)
+    | RIGHT -> (1, 0)
+    | LEFT -> (-1, 0)
+
+let coord_add (row, col) (row', col') =
+    (row+row', col+col')
 ;;
 
 let print_list lst ~pfun =

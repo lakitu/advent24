@@ -5,7 +5,7 @@ let unwrap (lst: 'a option list) : 'a list =
     let rec loop lst acc =
         match lst with
         | [] -> List.rev acc
-        | Some(v) :: lst -> loop lst (v :: acc)
+        | Some v :: lst -> loop lst (v :: acc)
         | None :: _ -> []
     in loop lst [] 
 

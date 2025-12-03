@@ -11,6 +11,7 @@ let run_day day =
     | "10" -> Day10.solve()
     | "11" -> Day11.solve()
     | "12" -> Day12.solve()
+    | "13" -> Day13.solve()
     | _ -> Printf.printf "Error: Day %s not implemented\n" day
 ;;
 
